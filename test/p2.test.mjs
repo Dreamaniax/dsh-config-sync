@@ -32,6 +32,9 @@ function makeRemoteFixture(name) {
   writeFileSync(join(seed, 'agents-skills', 'beta', 'SKILL.md'), '# beta\n')
   mkdirSync(join(seed, 'weekly'), { recursive: true })
   writeFileSync(join(seed, 'weekly', 'run.sh'), '#!/bin/sh\necho run\n')
+  mkdirSync(join(seed, 'profiles', 'desktop', '.dsh-market'), { recursive: true })
+  writeFileSync(join(seed, 'profiles', 'desktop', '.dsh-market', 'state.json'), '{"version":1}\n')
+  writeFileSync(join(seed, 'profiles', 'desktop', '.dsh-market', 'log.ndjson'), '{"local":true}\n')
   git(seed, ['add', '-A'])
   git(seed, ['commit', '--quiet', '-m', 'init'])
   git(seed, ['branch', '-M', 'main'])
@@ -87,6 +90,13 @@ test('pull fast-forwards and mirrors skills, agents-skills and weekly', async ()
   assert.equal(result.ok, true, `pull failed: ${JSON.stringify(result)}`)
   assert.equal(result.pulled, true, `pull did not advance: ${JSON.stringify(result)}`)
   assert.ok(result.changedSkills.includes('skills/gamma'), `changedSkills=${JSON.stringify(result.changedSkills)}`)
+
+  // .dsh-market travels with the profile, but its activity log stays local.
+  assert.equal(
+    readFileSync(join(dshHome, 'profiles', 'desktop', '.dsh-market', 'state.json'), 'utf8'),
+    '{"version":1}\n',
+  )
+  assert.equal(existsSync(join(dshHome, 'profiles', 'desktop', '.dsh-market', 'log.ndjson')), false)
   assert.equal(readFileSync(join(dshHome, 'skills', 'gamma', 'SKILL.md'), 'utf8'), '# gamma\n')
   assert.equal(readFileSync(join(dshHome, 'skills', 'alpha', 'SKILL.md'), 'utf8'), '# alpha v2\n')
   assert.equal(existsSync(join(agentsHome, 'skills', 'beta', 'SKILL.md')), true, `agentsHome=${agentsHome} mirrors=${JSON.stringify(result.mirrors.map((m) => ({ name: m.name, src: m.src, dst: m.dst, added: m.added, warnings: m.warnings })))}`)

@@ -69,7 +69,7 @@ data is available as JSON from the six tools, so agents can act on it without pa
 | Git is never rewritten | 不改写历史 | No `rebase`, no `push --force`, no `reset --hard`. Divergence stops and asks a human to merge. · 分叉时停下交给人合并。 |
 | Secrets stay human-injected | 密钥由人注入 | `inject` / `refresh` are refused unless the profile opts in with `allowSecretInject: true`. The documented path is running `apply.sh --yes` yourself. · 默认拒绝，推荐人工执行。 |
 | No telemetry, no outbound calls | 无遥测、无外联 | Only the git remote you configured; one loopback-bound HTTP server for the panel. · 只连你自己配置的 git 远端；面板只走本机回环。 |
-| Upload scope is explicit | 上传范围明确 | `skills/`, `agents-skills/`, `AGENTS.md`, five profile files. `.dsh-market/` is opt-in; `sessions/`, `secrets.env`, credentials are never uploaded. · 会话、密钥、凭据永不上传。 |
+| Upload scope is explicit | 上传范围明确 | `skills/`, `agents-skills/`, `weekly/`, `AGENTS.md`, five profile files, and `.dsh-market/` (its `log.ndjson` stays local). `sessions/`, `secrets.env`, credentials are never uploaded. · 会话、密钥、凭据永不上传。 |
 | The plugin is not the bootstrap | 插件不是引导 | On a brand-new machine the plugin does not exist yet; `dsh-config/scripts/apply.sh` is what installs it. · 新机第一条命令仍是 `apply.sh`。 |
 | Not a scheduler | 不是调度器 | It syncs `weekly/` scripts but never installs or edits cron / launchd / Task Scheduler entries. · 只同步脚本，不装定时任务。 |
 

@@ -130,3 +130,32 @@ test('a real value that the repository already stores as a placeholder is not a 
   assert.ok(stored.includes('__ANYSEARCH_API_KEY__'))
   assert.equal(stored.includes('as_sk_realtoken'), false, 'no plaintext ever reaches the repository tree')
 })
+
+test('snapshot mirrors weekly scripts and .dsh-market by default', () => {
+  const { repo, home, agents } = fixture('weekly-market')
+  write(join(home, 'learning', 'scripts', 'run-weekly.sh'), '#!/bin/sh\necho weekly\n')
+  write(join(home, 'learning', 'scripts', 'collect.mjs'), 'export const collect = 1\n')
+  write(join(home, 'profiles', 'desktop', '.dsh-market', 'state.json'), '{"version":1}\n')
+  write(join(home, 'profiles', 'desktop', '.dsh-market', 'log.ndjson'), '{"local":true}\n')
+  write(join(home, 'profiles', 'desktop', '.dsh-market', 'discovery-compatibility-v1.json'), '{}\n')
+
+  const plan = snapshot({ repoPath: repo, dshHome: home, agentsHome: agents, dryRun: true })
+  assert.ok(plan.changes.added.includes('weekly/run-weekly.sh'))
+  assert.ok(plan.changes.added.includes('weekly/collect.mjs'))
+  assert.ok(plan.changes.added.includes('.dsh-market/state.json'))
+  assert.equal(plan.changes.added.includes('.dsh-market/log.ndjson'), false, 'the activity log stays local')
+
+  snapshot({ repoPath: repo, dshHome: home, agentsHome: agents, dryRun: false })
+  assert.equal(readFileSync(join(repo, 'weekly', 'run-weekly.sh'), 'utf8'), '#!/bin/sh\necho weekly\n')
+  assert.equal(readFileSync(join(repo, 'weekly', 'collect.mjs'), 'utf8'), 'export const collect = 1\n')
+  assert.equal(readFileSync(join(repo, 'profiles', 'desktop', '.dsh-market', 'state.json'), 'utf8'), '{"version":1}\n')
+  assert.equal(existsSync(join(repo, 'profiles', 'desktop', '.dsh-market', 'log.ndjson')), false)
+})
+
+test('includeMarket:false keeps the marketplace state off the snapshot', () => {
+  const { repo, home, agents } = fixture('market-off')
+  write(join(home, 'profiles', 'desktop', '.dsh-market', 'state.json'), '{"version":1}\n')
+  const plan = snapshot({ repoPath: repo, dshHome: home, agentsHome: agents, dryRun: true, includeMarket: false })
+  assert.equal(plan.mirrors.some((mirror) => mirror.name === '.dsh-market'), false)
+  assert.ok(plan.warnings.some((warning) => warning.includes('.dsh-market')))
+})

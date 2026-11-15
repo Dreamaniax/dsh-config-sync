@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.8.12 — 2026-11-15
+
+- `push` now mirrors `~/.dsh/learning/scripts` into `weekly/` as well. Pull already restored it, so a
+  machine-local edit to the weekly pipeline used to stay on that machine forever; the two directions
+  now describe the same repository.
+- `.dsh-market/` is uploaded by default, matching `scripts/pack.sh`; only `log.ndjson` stays local and
+  `include_market: false` still opts out. `pull` restores the market state and never copies the log.
+- Upload-scope tests cover both directions; the suite is at 103 tests.
+
 ## 0.8.11 — 2026-11-13
 
 - Release assets now include a stable `dsh-syn-config.tgz` next to the versioned tarball, so catalog

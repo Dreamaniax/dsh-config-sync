@@ -109,7 +109,7 @@ test('push refuses a commit message that carries a URL or a credential', async (
   assert.equal(git(repo, ['rev-parse', 'HEAD']).trim(), before)
 })
 
-test('pack skips .dsh-market by default and includes it on request', () => {
+test('pack includes .dsh-market by default and can opt out', () => {
   const root = join(scratch, 'market')
   const repo = join(root, 'repo')
   const home = join(root, 'home')
@@ -119,12 +119,13 @@ test('pack skips .dsh-market by default and includes it on request', () => {
   write(join(home, 'profiles', 'desktop', '.dsh-market', 'state.json'), '{}\n')
   write(join(home, 'skills', 'a', 'SKILL.md'), '# a\n')
 
-  const skipped = snapshot({ repoPath: repo, dshHome: home, agentsHome: agents, dryRun: true })
-  assert.ok(skipped.warnings.some((warning) => warning.includes('.dsh-market/ skipped')))
-  assert.equal(skipped.changes.added.some((entry) => entry.includes('.dsh-market')), false)
-
-  const included = snapshot({ repoPath: repo, dshHome: home, agentsHome: agents, dryRun: true, includeMarket: true })
+  const included = snapshot({ repoPath: repo, dshHome: home, agentsHome: agents, dryRun: true })
   assert.equal(included.mirrors.some((mirror) => mirror.name === '.dsh-market'), true)
+  assert.equal(included.changes.added.some((entry) => entry.includes('.dsh-market')), true)
+
+  const skipped = snapshot({ repoPath: repo, dshHome: home, agentsHome: agents, dryRun: true, includeMarket: false })
+  assert.ok(skipped.warnings.some((warning) => warning.includes('.dsh-market')))
+  assert.equal(skipped.changes.added.some((entry) => entry.includes('.dsh-market')), false)
   assert.equal(skipped.mirrors.some((mirror) => mirror.name === '.dsh-market'), false)
 })
 
