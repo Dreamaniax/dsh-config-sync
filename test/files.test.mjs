@@ -72,6 +72,7 @@ test('countLineChanges counts both sides of a change', () => {
 
 test('findPlaceholders and findApiKeyEnvNames read only names', () => {
   assert.deepEqual(findPlaceholders('x: "Bearer __A_KEY__"\ny: __B__\n'), ['__A_KEY__', '__B__'])
+  assert.deepEqual(findPlaceholders('mcp__notion__API-post-search\nmcp__notion__API-retrieve-page-markdown\nkey: __C__\n'), ['__C__'])
   assert.deepEqual(findApiKeyEnvNames('apiKeyEnv: DEEPSEEK_KEY\napiKeyEnv: OTHER\n'), ['DEEPSEEK_KEY', 'OTHER'])
 })
 

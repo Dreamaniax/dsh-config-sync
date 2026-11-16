@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.8.13 — 2026-11-16
+
+- Placeholder audit no longer mistakes MCP tool ids such as `mcp__notion__API-post-search` for
+  `__KEY__` placeholders, so the profile section stops blocking on a comment.
+- The skill audit ignores `_`-prefixed resource directories (`_shared/` and friends); they are shared
+  content for several skills and intentionally ship without `SKILL.md`.
+
 ## 0.8.12 — 2026-11-15
 
 - `push` now mirrors `~/.dsh/learning/scripts` into `weekly/` as well. Pull already restored it, so a
