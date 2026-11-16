@@ -92,6 +92,20 @@ test('snapshot writes skills, AGENTS.md, MANIFEST and normalised links', () => {
   assert.equal(resolved, localPlugin)
 })
 
+test('snapshot stores the DSH home as a portable placeholder', () => {
+  const { repo, home, agents } = fixture('home-placeholder')
+  write(join(home, 'profiles', 'desktop', 'cordis.patch.yml'),
+    `mcpPath: ${home}/mcp-servers\ncwd: /local\n`)
+  write(join(repo, 'profiles', 'desktop', 'cordis.patch.yml'),
+    'mcpPath: __DSH_HOME__/mcp-servers\ncwd: /repo\n')
+
+  snapshot({ repoPath: repo, dshHome: home, agentsHome: agents, dryRun: false })
+
+  const stored = readFileSync(join(repo, 'profiles', 'desktop', 'cordis.patch.yml'), 'utf8')
+  assert.ok(stored.includes('__DSH_HOME__/mcp-servers'), stored)
+  assert.ok(!stored.includes(home), stored)
+})
+
 test('snapshot keeps the repository reasoningEffort instead of the local one', () => {
   const { repo, home, agents } = fixture('reasoning')
   snapshot({ repoPath: repo, dshHome: home, agentsHome: agents, dryRun: false })

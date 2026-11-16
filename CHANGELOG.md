@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.8.14 — 2026-11-16
+
+- Profile snapshots keep machine-local DSH home paths portable: `pack` rewrites
+  `<dshHome>/...` to `__DSH_HOME__/...` before writing the repository, and `doctor`
+  expands the placeholder before comparing live and repository copies. The
+  configuration repository no longer receives `/Users/<name>` paths that break
+  `apply` on another machine, and the corresponding false “2-line drift” warning
+  is gone.
+- Tests cover the placeholder round-trip in both `pack` and the doctor comparison.
+
 ## 0.8.13 — 2026-11-16
 
 - Placeholder audit no longer mistakes MCP tool ids such as `mcp__notion__API-post-search` for

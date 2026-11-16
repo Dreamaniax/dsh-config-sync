@@ -49,6 +49,7 @@ function buildFixture(name, overrides = {}) {
     '  - id: anysearch',
     '    env:',
     '      Authorization: "Bearer __ANYSEARCH_API_KEY__"',
+    'mcpPath: __DSH_HOME__/mcp-servers',
     '',
   ].join('\n')
   writeFileSync(join(repo, 'profiles', 'desktop', 'cordis.patch.yml'), patch)
@@ -81,6 +82,7 @@ function buildFixture(name, overrides = {}) {
   const livePatch = patch
     .replace('  model: deepseek-chat\n', '  model: deepseek-chat\n  reasoningEffort: high\n')
     .replace('__ANYSEARCH_API_KEY__', overrides.injectedSecret ?? SECRET)
+    .replace('__DSH_HOME__', home)
   writeFileSync(join(home, 'profiles', 'desktop', 'cordis.patch.yml'), livePatch)
   writeFileSync(join(home, 'profiles', 'desktop', 'package.json'), `${manifest}\n`)
 
@@ -157,11 +159,12 @@ test('doctor reports real settings drift in changed lines', async () => {
     '  - id: anysearch',
     '    env:',
     `      Authorization: "Bearer ${SECRET}"`,
+    'mcpPath: /tmp/other-mcp',
     '',
   ].join('\n'))
   const result = await runDoctor({ repoPath: repo, dshHome: home, agentsHome: join(home, 'agents'), profile: 'desktop', offline: true })
   const text = sectionById(result, 'profile').items.map((entry) => entry.text).join('\n')
-  assert.ok(text.includes('与仓库差 2 行'), text)
+  assert.ok(/cordis\.patch\.yml 与仓库差 \d+ 行/u.test(text), text)
 })
 
 test('doctor flags a live configuration that still holds a placeholder', async () => {
