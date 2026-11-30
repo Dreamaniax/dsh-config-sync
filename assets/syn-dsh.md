@@ -1,6 +1,6 @@
 ---
 name: syn-dsh
-description: "跨电脑同步 DSH 配置（技能 / 插件 / profile 设置 / AGENTS.md）与私有仓库 ~/dsh-config：拉取、推送、新机全量恢复、体检与失败排查。当用户说「同步 dsh」「syn_dsh」「更新另一台机器的配置」「把配置推到仓库」「换电脑恢复配置」「为什么技能没同步」时使用。"
+description: "跨电脑同步 DSH 配置（技能 / 跨 agent 技能 / AGENTS.md / 市场状态）与私有仓库 ~/dsh-config：拉取、推送、新机全量恢复、体检与失败排查。profile 设置文件与周报脚本不再上传。当用户说「同步 dsh」「syn_dsh」「更新另一台机器的配置」「把配置推到仓库」「换电脑恢复配置」「为什么技能没同步」时使用。"
 ---
 
 # Syn DSH（跨电脑同步 DSH 配置）
@@ -70,7 +70,7 @@ cd %USERPROFILE%\dsh-config && scripts\win\doctor.cmd   # Windows
 |---|---|---|
 | 「同步一下」（默认） | 拉 + 体检 + 本机有漂移就推 | 见下方「默认流程」 |
 | 拉 / 更新 / 另一台改了 | 只拉技能（秒级） | `./scripts/update.sh` |
-| 连插件、设置、AGENTS.md 一起拉 | 拉 + 恢复 profile + 重装插件 | `./scripts/update.sh --all` |
+| 连插件、历史 profile 快照、AGENTS.md 一起拉 | 拉 + 恢复仓库历史快照 + 重装插件 | `./scripts/update.sh --all` |
 | 只看会变什么 | 不动文件 | `./scripts/update.sh --dry-run` |
 | 推 / 上传 / 这台改好了 | 快照 + 提交 + 推送 | `./scripts/sync.sh "说明"` |
 | 新电脑 / 第一次 | clone + 全量恢复 + 补密钥 | 见「新电脑第一次」 |
@@ -91,17 +91,17 @@ cd %USERPROFILE%\dsh-config && scripts\win\doctor.cmd   # Windows
    ```
    - 两边都空 → 已一致，跳到第 5 步。
    - 有「仅本机有」→ 那是 `~/.dsh/skills` 里的新/改技能，`git status` 看不到（要先 `pack.sh` 才进仓库），必须走第 4 步推送。
-   - 有「cordis.patch.yml 与仓库差 N 行」→ 本机改了设置（模型/UI/MCP），也要推；反过来想在本机应用另一台的设置，用 `update.sh --all`。
-   - 有「package.json（插件清单）与仓库不同」→ 本机装了/卸载了插件，同上处理。
+   - 有「cordis.patch.yml 与仓库差 N 行」→ 本机设置与仓库里的**历史快照**不同；profile 文件不再上传，**不要推**。想用仓库快照覆盖本机才跑 `update.sh --all`。
+   - 有「package.json（插件清单）与仓库不同」→ 同上：插件清单随 profile 文件冻结，`sync.sh` 会自动把五个设置文件从暂存区退回。
    - 工作区脏 → 先看摘要：`git -C ~/dsh-config diff --stat | tail -20`。
 4. 推送 `./scripts/sync.sh "sync: <一句话说明>"`
-   - 只有 `skills/` `agents-skills/` 变动 → 可直接推。
-   - 动了 `profiles/`、`AGENTS.md`、插件清单 → **必须先给用户看 diff 摘要并确认**，这些会影响所有电脑的模型、插件和指令。
-   - 用户没说要推、且改动涉及配置/插件时，问一句再推。
+   - 同步范围只有 `skills/` `agents-skills/` `AGENTS.md` `.dsh-market/` `MANIFEST.md`（以及 `history-merge.mjs` 直接写入的 `weekly/history.jsonl`）。
+   - 动了 `AGENTS.md` 或删改技能 → **必须先给用户看 diff 摘要并确认**，这些会影响所有电脑的指令与能力。
+   - 用户没说要推时，问一句再推。
 5. 验收（必须贴证据，不许说「应该没问题」）：
-   - `./scripts/doctor.sh --quiet` 没有 ❌ 和 ⚠️（技能数相等、设置与仓库一致）
+   - `./scripts/doctor.sh --quiet` 没有 ❌ 和 ⚠️（技能数相等；weekly 只保留 history.jsonl 时不再报脚本漂移）
    - commit 短哈希 + 是否出现「✅ 已推送」
-   - 生效提示：技能要**新开会话**才加载；插件/设置改动要重启客户端
+   - 生效提示：技能要**新开会话**才加载；设置改动要重启客户端（设置本身不再跨机同步）
 
 ## 新电脑第一次（`/syn-dsh` 还不存在时）
 
@@ -116,7 +116,7 @@ cd ~/dsh-config
 ./scripts/apply.sh         # 先 dry-run 看差异
 # 2) 先写密钥再 apply --yes：缺 secrets.env 时 apply 检测到未注入占位符会回滚（退出码 1）
 printf 'ANYSEARCH_API_KEY=%s\n' '你的key' >> ~/.dsh/secrets.env && chmod 600 ~/.dsh/secrets.env
-./scripts/apply.sh --yes   # 全量：技能 + profile + AGENTS.md + 重装插件
+./scripts/apply.sh --yes   # 全量：技能 + 历史 profile 快照 + AGENTS.md + 重装插件
 # 3) 新开会话 → /syn-dsh 与其余技能就位
 ```
 
@@ -141,7 +141,7 @@ scripts\win\apply.cmd --yes
 
 ```bash
 cd ~/dsh-config && ./scripts/update.sh            # 只技能，秒级
-cd ~/dsh-config && ./scripts/update.sh --all      # 连 profile 配置 / AGENTS.md / 重装插件
+cd ~/dsh-config && ./scripts/update.sh --all      # 连仓库历史 profile 快照 / AGENTS.md / 重装插件
 cd ~/dsh-config && ./scripts/update.sh --mirror   # 额外删除仓库里没有的技能（危险：先问用户 + 先 --dry-run）
 ```
 
@@ -232,9 +232,10 @@ bash ~/dsh-config/scripts/apply.sh --yes     # 从 ~/.dsh/secrets.env 注入
 
 要让模型工具代写，需在本机插件行显式加 `allowSecretInject: true`（默认关闭）。
 
-## 升级插件后必须同步清单
+## profile 快照与插件清单（已冻结）
 
-配置仓库里的 `profiles/<profile>/package.json` 与 `cordis.patch.yml` 是 `apply.sh` 的**来源**。只在本机改插件、不推仓库，下一次 `apply.sh --yes` 会把本机清单覆盖回仓库版本（真发生过：`dsh-syn-config` 被回滚成旧的 `dsh-config-sync`，状态灯变红）。
+配置仓库里的 `profiles/<profile>/package.json` 与 `cordis.patch.yml` 是**历史快照**，`apply.sh` 仍从它们恢复，但 `pack.sh` / `sync.sh` 不再更新它们。因此：
 
-- 升级后：`/syn-dsh push now`（或手动提交该文件）
-- 自检：`node scripts/verify.mjs` 会比对「本机清单」与「仓库清单」，不一致直接失败
+- 升级/增删插件后，本机清单不会自动进仓库；不要再指望 `/syn-dsh push` 同步清单。
+- `verify.mjs` 仍会比较「本机清单」与「仓库快照」，不一致会失败；这是提示快照已过期的信号，不是让 agent 去推 profile。
+- 若确实要更新仓库快照，需手工改仓库文件并跑隐私审计（`pack.sh` 的自动链条不再覆盖这一步）。

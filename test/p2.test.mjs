@@ -31,7 +31,7 @@ function makeRemoteFixture(name) {
   mkdirSync(join(seed, 'agents-skills', 'beta'), { recursive: true })
   writeFileSync(join(seed, 'agents-skills', 'beta', 'SKILL.md'), '# beta\n')
   mkdirSync(join(seed, 'weekly'), { recursive: true })
-  writeFileSync(join(seed, 'weekly', 'run.sh'), '#!/bin/sh\necho run\n')
+  writeFileSync(join(seed, 'weekly', 'history.jsonl'), '{"week":"2026-W48"}\n')
   mkdirSync(join(seed, 'profiles', 'desktop', '.dsh-market'), { recursive: true })
   writeFileSync(join(seed, 'profiles', 'desktop', '.dsh-market', 'state.json'), '{"version":1}\n')
   writeFileSync(join(seed, 'profiles', 'desktop', '.dsh-market', 'log.ndjson'), '{"local":true}\n')
@@ -73,7 +73,7 @@ test('pull dry run reports incoming commits and writes nothing', async () => {
   assert.ok(skillsMirror.planned.added.includes('alpha/SKILL.md'))
 })
 
-test('pull fast-forwards and mirrors skills, agents-skills and weekly', async () => {
+test('pull fast-forwards and mirrors skills, agents-skills and market state', async () => {
   const { root, seed } = makeRemoteFixture('pull-real')
   const mine = cloneAs(root, 'mine')
   const dshHome = join(root, 'home')
@@ -100,11 +100,9 @@ test('pull fast-forwards and mirrors skills, agents-skills and weekly', async ()
   assert.equal(readFileSync(join(dshHome, 'skills', 'gamma', 'SKILL.md'), 'utf8'), '# gamma\n')
   assert.equal(readFileSync(join(dshHome, 'skills', 'alpha', 'SKILL.md'), 'utf8'), '# alpha v2\n')
   assert.equal(existsSync(join(agentsHome, 'skills', 'beta', 'SKILL.md')), true, `agentsHome=${agentsHome} mirrors=${JSON.stringify(result.mirrors.map((m) => ({ name: m.name, src: m.src, dst: m.dst, added: m.added, warnings: m.warnings })))}`)
-  assert.equal(existsSync(join(dshHome, 'learning', 'scripts', 'run.sh')), true, `weekly mirror=${JSON.stringify(result.mirrors.find((m) => m.name === 'weekly'))}`)
-  if (process.platform !== 'win32') {
-    const mode = (await import('node:fs')).statSync(join(dshHome, 'learning', 'scripts', 'run.sh')).mode & 0o777
-    assert.equal(mode, 0o755)
-  }
+  // The weekly pipeline is not mirrored from the repository any more.
+  assert.equal(result.mirrors.some((entry) => entry.name === 'weekly'), false)
+  assert.equal(existsSync(join(dshHome, 'learning', 'scripts', 'history.jsonl')), false)
 })
 
 test('pull refuses to create a merge when the branch diverged', async () => {

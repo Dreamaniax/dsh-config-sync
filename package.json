@@ -2,7 +2,7 @@
   "name": "dsh-syn-config",
   "version": "0.8.14",
   "private": false,
-  "description": "Cross-platform (macOS + Windows) DeepSeek Harness plugin that syncs DSH config — skills, profile settings, AGENTS.md — with a private dsh-config repository.",
+  "description": "Cross-platform (macOS + Windows) DeepSeek Harness plugin that syncs DSH config — skills, cross-agent skills, AGENTS.md and marketplace state — with a private dsh-config repository",
   "type": "module",
   "main": "lib/index.js",
   "exports": {

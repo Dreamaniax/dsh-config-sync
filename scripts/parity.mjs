@@ -126,9 +126,10 @@ const rows = [
   },
   {
     name: '周报脚本一致',
-    shell: shell.text.includes('learning/scripts 与仓库 weekly/ 一致'),
-    plugin: has('weekly', 'learning/scripts 与仓库 weekly/ 一致'),
-    match: shell.text.includes('learning/scripts 与仓库 weekly/ 一致') === has('weekly', 'learning/scripts 与仓库 weekly/ 一致'),
+    shell: shell.text.includes('learning/scripts 与仓库 weekly/ 一致') || shell.text.includes('仓库 weekly/ 仅保留 history.jsonl'),
+    plugin: has('weekly', 'learning/scripts 与仓库 weekly/ 一致') || has('weekly', '仓库 weekly/ 仅保留 history.jsonl'),
+    match: (shell.text.includes('learning/scripts 与仓库 weekly/ 一致') || shell.text.includes('仓库 weekly/ 仅保留 history.jsonl'))
+      === (has('weekly', 'learning/scripts 与仓库 weekly/ 一致') || has('weekly', '仓库 weekly/ 仅保留 history.jsonl')),
   },
   {
     name: '定时任务状态',

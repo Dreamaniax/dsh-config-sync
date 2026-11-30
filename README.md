@@ -2,9 +2,8 @@
 
 <p align="center"><img src="assets/icon-180.png" width="96" height="96" alt="dsh-syn-config icon"></p>
 
-Keep a DeepSeek Harness setup — skills, profile settings, `AGENTS.md` — in sync across computers
-through a private git repository. One codebase for macOS and Windows.
-把 DeepSeek Harness 的配置（技能 / profile 设置 / `AGENTS.md`）通过一个私有 git 仓库在多台电脑之间同步。macOS 与 Windows 共用同一份代码。
+Keep a DeepSeek Harness setup — skills, cross-agent skills, `AGENTS.md` and marketplace state — in sync across computers through a private git repository. One codebase for macOS and Windows.
+把 DeepSeek Harness 的技能、跨 agent 技能、`AGENTS.md` 与市场状态通过一个私有 git 仓库在多台电脑之间同步。profile 设置与周报脚本留在本机。macOS 与 Windows 共用同一份代码。
 
 ---
 
@@ -14,7 +13,7 @@ through a private git repository. One codebase for macOS and Windows.
 |---|---|---|
 | Status tool | 状态 | Reads branch, upstream, ahead/behind, dirty count. Network is opt-in (`fetch: true`). · 读分支、上游、领先/落后、脏文件数；默认不联网。 |
 | Doctor tool | 体检 | Six sections with the same verdicts and exit codes as `doctor.sh` (0 clean / 2 warnings / 1 blocking), returned as structured JSON. · 六节体检，判定与退出码和 `doctor.sh` 一致，返回结构化 JSON。 |
-| Pull tool | 拉取 | `git pull --ff-only`, then mirrors `skills/`, `agents-skills/`, `weekly/` into `~/.dsh`. Dry-run by default. · 快进拉取后镜像技能与周报脚本；默认演练。 |
+| Pull tool | 拉取 | `git pull --ff-only`, then mirrors `skills/`, `agents-skills/` and market state into `~/.dsh`. Dry-run by default. · 快进拉取后镜像技能与市场状态；默认演练。 |
 | Push tool | 推送 | Snapshot → lint → redact → scan → commit → push. Dry-run by default; stops on divergence instead of rebasing or forcing. · 快照→lint→脱敏→扫描→提交→推送；默认演练；分叉即停。 |
 | Secrets tool | 密钥 | `scan` / `redact` / `inject` / `refresh` / `fingerprint`. Refuses to write a real secret unless the machine explicitly opts in. · 五个动作；除非本机显式开启，否则拒绝写入真实密钥。 |
 | Diagnostics tool | 自检 | Reports what actually registered at startup — service availability and the error text of each step. · 报告本次启动真正注册了什么：服务可用性与每一步的错误原文。 |
@@ -69,9 +68,9 @@ data is available as JSON from the six tools, so agents can act on it without pa
 | Git is never rewritten | 不改写历史 | No `rebase`, no `push --force`, no `reset --hard`. Divergence stops and asks a human to merge. · 分叉时停下交给人合并。 |
 | Secrets stay human-injected | 密钥由人注入 | `inject` / `refresh` are refused unless the profile opts in with `allowSecretInject: true`. The documented path is running `apply.sh --yes` yourself. · 默认拒绝，推荐人工执行。 |
 | No telemetry, no outbound calls | 无遥测、无外联 | Only the git remote you configured; one loopback-bound HTTP server for the panel. · 只连你自己配置的 git 远端；面板只走本机回环。 |
-| Upload scope is explicit | 上传范围明确 | `skills/`, `agents-skills/`, `weekly/`, `AGENTS.md`, five profile files, and `.dsh-market/` (its `log.ndjson` stays local). `sessions/`, `secrets.env`, credentials are never uploaded. · 会话、密钥、凭据永不上传。 |
+| Upload scope is explicit | 上传范围明确 | `skills/`, `agents-skills/`, `AGENTS.md`, `.dsh-market/` (its `log.ndjson` stays local) and `MANIFEST.md`. The five profile settings files and the weekly scripts stay local; only `weekly/history.jsonl` is tracked data. `sessions/`, `secrets.env`, credentials are never uploaded. · profile 设置与周报脚本不上传；会话、密钥、凭据永不上传。 |
 | The plugin is not the bootstrap | 插件不是引导 | On a brand-new machine the plugin does not exist yet; `dsh-config/scripts/apply.sh` is what installs it. · 新机第一条命令仍是 `apply.sh`。 |
-| Not a scheduler | 不是调度器 | It syncs `weekly/` scripts but never installs or edits cron / launchd / Task Scheduler entries. · 只同步脚本，不装定时任务。 |
+| Not a scheduler | 不是调度器 | It never installs or edits cron / launchd / Task Scheduler entries; the weekly pipeline ships with its own plugin. · 从不安装或修改定时任务；周报流水线随其插件分发。 |
 
 ## Install · 安装
 

@@ -2,10 +2,10 @@ import assert from 'node:assert/strict'
 import { execFileSync } from 'node:child_process'
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
-import { join, resolve } from 'node:path'
+import { join } from 'node:path'
 import { after, test } from 'node:test'
 
-import { normalizeLinks, snapshot } from '../lib/core/pack.js'
+import { snapshot } from '../lib/core/pack.js'
 
 const scratch = mkdtempSync(join(tmpdir(), 'dsh-config-sync-pack-'))
 after(() => rmSync(scratch, { recursive: true, force: true }))
@@ -19,13 +19,16 @@ function write(path, text) {
   writeFileSync(path, text)
 }
 
-/** A machine plus a repository that already holds one skill the machine lacks. */
+/**
+ * A machine plus a repository that already holds one skill the machine lacks.
+ * The repository also holds the five profile settings files from an earlier
+ * layout; the snapshot must leave them exactly as they are.
+ */
 function fixture(name) {
   const root = join(scratch, name)
   const repo = join(root, 'repo')
   const home = join(root, 'home')
   const agents = join(root, 'agents')
-  const localPlugin = join(root, 'local-plugin')
 
   write(join(repo, 'skills', 'oldskill', 'SKILL.md'), '# old\n')
   write(join(repo, 'profiles', 'desktop', 'cordis.patch.yml'), 'agent-default-model:\n  model: deepseek-chat\ncwd: /repo\n')
@@ -44,36 +47,30 @@ function fixture(name) {
     name: 'p',
     dependencies: {
       a: '1.0.0',
-      local: `link:${localPlugin}`,
+      local: `link:${join(root, 'local-plugin')}`,
     },
   }, null, 2))
+  write(join(home, 'learning', 'scripts', 'run-weekly.sh'), '#!/bin/sh\necho weekly\n')
 
-  return { root, repo, home, agents, localPlugin }
+  return { root, repo, home, agents }
 }
 
-test('normalizeLinks rewrites absolute link specs to relative ones', () => {
-  const profileDir = '/Users/me/.dsh/profiles/desktop'
-  const result = normalizeLinks('{"x": "link:/Users/me/code/plug"}', profileDir)
-  assert.deepEqual(result.rewritten, [{ from: '/Users/me/code/plug', to: 'link:../../../code/plug' }])
-  assert.ok(result.text.includes('"link:../../../code/plug"'))
-  // already relative stays untouched
-  const stable = normalizeLinks('{"x": "link:../../../code/plug"}', profileDir)
-  assert.equal(stable.rewritten.length, 0)
-  assert.equal(stable.text, '{"x": "link:../../../code/plug"}')
-})
-
-test('snapshot dry run reports changes without writing', () => {
+test('snapshot dry run reports skills changes without writing or uploading profile settings', () => {
   const { repo, home, agents } = fixture('dry')
   const before = readFileSync(join(repo, 'profiles', 'desktop', 'package.json'), 'utf8')
-  const result = snapshot({ repoPath: repo, dshHome: home, agentsHome: agents, dryRun: true })
-  assert.equal(result.dryRun, true)
-  assert.ok(result.changes.added.includes('alpha/SKILL.md'))
+  const plan = snapshot({ repoPath: repo, dshHome: home, agentsHome: agents, dryRun: true })
+  assert.equal(plan.dryRun, true)
+  assert.ok(plan.changes.added.includes('alpha/SKILL.md'))
+  assert.equal(plan.changes.added.some((entry) => entry.startsWith('weekly/')), false)
+  assert.equal(plan.changes.updated.some((entry) => entry.startsWith('profiles/')), false)
   assert.equal(readFileSync(join(repo, 'profiles', 'desktop', 'package.json'), 'utf8'), before)
   assert.equal(existsSync(join(repo, 'AGENTS.md')), false)
+  assert.equal(existsSync(join(repo, 'weekly', 'run-weekly.sh')), false)
 })
 
-test('snapshot writes skills, AGENTS.md, MANIFEST and normalised links', () => {
-  const { repo, home, agents, localPlugin } = fixture('write')
+test('snapshot writes skills, agents-skills, AGENTS.md and MANIFEST only', () => {
+  const { repo, home, agents } = fixture('write')
+  const beforePatch = readFileSync(join(repo, 'profiles', 'desktop', 'cordis.patch.yml'), 'utf8')
   const result = snapshot({ repoPath: repo, dshHome: home, agentsHome: agents, dryRun: false })
   assert.equal(result.dryRun, false)
   assert.equal(readFileSync(join(repo, 'skills', 'alpha', 'SKILL.md'), 'utf8'), '# alpha\n')
@@ -85,33 +82,28 @@ test('snapshot writes skills, AGENTS.md, MANIFEST and normalised links', () => {
   assert.ok(manifest.includes('- 跨 agent 技能数：1'))
   assert.ok(existsSync(join(repo, 'MANIFEST.local.md')))
 
-  const pkg = JSON.parse(readFileSync(join(repo, 'profiles', 'desktop', 'package.json'), 'utf8'))
-  // The spec must be relative now, and it must still resolve to the original path.
-  assert.ok(pkg.dependencies.local.startsWith('link:..'), `expected a relative link spec, got ${pkg.dependencies.local}`)
-  const resolved = resolve(join(home, 'profiles', 'desktop'), pkg.dependencies.local.slice('link:'.length))
-  assert.equal(resolved, localPlugin)
-})
-
-test('snapshot stores the DSH home as a portable placeholder', () => {
-  const { repo, home, agents } = fixture('home-placeholder')
-  write(join(home, 'profiles', 'desktop', 'cordis.patch.yml'),
-    `mcpPath: ${home}/mcp-servers\ncwd: /local\n`)
-  write(join(repo, 'profiles', 'desktop', 'cordis.patch.yml'),
-    'mcpPath: __DSH_HOME__/mcp-servers\ncwd: /repo\n')
-
-  snapshot({ repoPath: repo, dshHome: home, agentsHome: agents, dryRun: false })
-
-  const stored = readFileSync(join(repo, 'profiles', 'desktop', 'cordis.patch.yml'), 'utf8')
-  assert.ok(stored.includes('__DSH_HOME__/mcp-servers'), stored)
-  assert.ok(!stored.includes(home), stored)
-})
-
-test('snapshot keeps the repository reasoningEffort instead of the local one', () => {
-  const { repo, home, agents } = fixture('reasoning')
-  snapshot({ repoPath: repo, dshHome: home, agentsHome: agents, dryRun: false })
+  // The five profile settings files are machine-local: no link normalisation,
+  // no DSH-home placeholder, no reasoningEffort adoption, no secret rewrite.
   const patch = readFileSync(join(repo, 'profiles', 'desktop', 'cordis.patch.yml'), 'utf8')
-  assert.ok(!patch.includes('reasoningEffort'))
-  assert.ok(patch.includes('cwd: /local'))
+  assert.equal(patch, beforePatch)
+  assert.ok(!patch.includes('__DSH_HOME__'))
+  assert.ok(!patch.includes('/local'))
+  const pkg = JSON.parse(readFileSync(join(repo, 'profiles', 'desktop', 'package.json'), 'utf8'))
+  assert.equal(pkg.dependencies.local, undefined)
+})
+
+test('snapshot leaves a machine-local weekly pipeline out of the repository', () => {
+  const { repo, home, agents } = fixture('weekly-local')
+  write(join(home, 'learning', 'scripts', 'collect.mjs'), 'export const collect = 1\n')
+  write(join(repo, 'weekly', 'history.jsonl'), '{"week":"2026-W48"}\n')
+  const plan = snapshot({ repoPath: repo, dshHome: home, agentsHome: agents, dryRun: true })
+  assert.equal(plan.changes.added.some((entry) => entry.startsWith('weekly/')), false)
+  assert.equal(plan.changes.updated.some((entry) => entry.startsWith('weekly/')), false)
+
+  snapshot({ repoPath: repo, dshHome: home, agentsHome: agents, dryRun: false })
+  assert.equal(existsSync(join(repo, 'weekly', 'run-weekly.sh')), false)
+  assert.equal(existsSync(join(repo, 'weekly', 'collect.mjs')), false)
+  assert.equal(readFileSync(join(repo, 'weekly', 'history.jsonl'), 'utf8'), '{"week":"2026-W48"}\n')
 })
 
 test('snapshot reports repository-only entries instead of deleting them', () => {
@@ -127,41 +119,17 @@ test('snapshot deletes repository-only entries only when allowDelete is set', ()
   assert.equal(existsSync(join(repo, 'skills', 'oldskill')), false)
 })
 
-test('a real value that the repository already stores as a placeholder is not a pending change', () => {
-  const { repo, home, agents } = fixture('redact-compare')
-  const repoPatch = 'agent-default-model:\n  model: deepseek-chat\n  provider:\n    apiKey: __ANYSEARCH_API_KEY__\ncwd: /same\n'
-  const livePatch = 'agent-default-model:\n  model: deepseek-chat\n  provider:\n    apiKey: as_sk_realtoken1234567890abcdef\ncwd: /same\n'
-  write(join(repo, 'profiles', 'desktop', 'cordis.patch.yml'), repoPatch)
-  write(join(home, 'profiles', 'desktop', 'cordis.patch.yml'), livePatch)
-  write(join(home, 'secrets.env'), 'ANYSEARCH_API_KEY=as_sk_realtoken1234567890abcdef\n')
-
-  const plan = snapshot({ repoPath: repo, dshHome: home, agentsHome: agents, dryRun: true })
-  assert.equal(plan.changes.updated.includes('profiles/desktop/cordis.patch.yml'), false,
-    'the secret value is already a placeholder in the repository')
-
-  snapshot({ repoPath: repo, dshHome: home, agentsHome: agents, dryRun: false })
-  const stored = readFileSync(join(repo, 'profiles', 'desktop', 'cordis.patch.yml'), 'utf8')
-  assert.ok(stored.includes('__ANYSEARCH_API_KEY__'))
-  assert.equal(stored.includes('as_sk_realtoken'), false, 'no plaintext ever reaches the repository tree')
-})
-
-test('snapshot mirrors weekly scripts and .dsh-market by default', () => {
-  const { repo, home, agents } = fixture('weekly-market')
-  write(join(home, 'learning', 'scripts', 'run-weekly.sh'), '#!/bin/sh\necho weekly\n')
-  write(join(home, 'learning', 'scripts', 'collect.mjs'), 'export const collect = 1\n')
+test('snapshot mirrors .dsh-market state but never its activity log', () => {
+  const { repo, home, agents } = fixture('market')
   write(join(home, 'profiles', 'desktop', '.dsh-market', 'state.json'), '{"version":1}\n')
   write(join(home, 'profiles', 'desktop', '.dsh-market', 'log.ndjson'), '{"local":true}\n')
   write(join(home, 'profiles', 'desktop', '.dsh-market', 'discovery-compatibility-v1.json'), '{}\n')
 
   const plan = snapshot({ repoPath: repo, dshHome: home, agentsHome: agents, dryRun: true })
-  assert.ok(plan.changes.added.includes('weekly/run-weekly.sh'))
-  assert.ok(plan.changes.added.includes('weekly/collect.mjs'))
   assert.ok(plan.changes.added.includes('.dsh-market/state.json'))
   assert.equal(plan.changes.added.includes('.dsh-market/log.ndjson'), false, 'the activity log stays local')
 
   snapshot({ repoPath: repo, dshHome: home, agentsHome: agents, dryRun: false })
-  assert.equal(readFileSync(join(repo, 'weekly', 'run-weekly.sh'), 'utf8'), '#!/bin/sh\necho weekly\n')
-  assert.equal(readFileSync(join(repo, 'weekly', 'collect.mjs'), 'utf8'), 'export const collect = 1\n')
   assert.equal(readFileSync(join(repo, 'profiles', 'desktop', '.dsh-market', 'state.json'), 'utf8'), '{"version":1}\n')
   assert.equal(existsSync(join(repo, 'profiles', 'desktop', '.dsh-market', 'log.ndjson')), false)
 })

@@ -1,5 +1,22 @@
 # Changelog
 
+## Unreleased
+
+- Sync scope narrowed: `pack`/`push` no longer copy the five profile settings
+  files (`package.json`, `cordis.patch.yml`, `cordis.yml`, `pnpm-lock.yaml`,
+  `pnpm-workspace.yaml`) nor mirror `~/.dsh/learning/scripts` into `weekly/`.
+  Skills, agents-skills, `AGENTS.md`, `.dsh-market` and `MANIFEST.md` still sync.
+- `pull` no longer restores pipeline scripts from the repository: the pipeline
+  ships with the `dsh-weekly-retro` plugin, and a stale repo copy would overwrite
+  newer local scripts. The repository keeps only `weekly/history.jsonl`.
+- `doctor` reports the repository's `weekly/` as history-only; it still compares
+  legacy repositories that contain pipeline scripts, and profile drift messages
+  now say the profile files are frozen snapshots rather than push candidates.
+- Shell `pack.sh`/`sync.sh`/`doctor.sh` match the plugin: profile files and weekly
+  scripts stay local, `sync.sh` unstages the five profile files before committing,
+  and `--no-profile` is gone (`--yes` is accepted as a no-op for old commands).
+- Tests cover both directions: 101 tests pass.
+
 ## 0.8.14 — 2026-11-16
 
 - Profile snapshots keep machine-local DSH home paths portable: `pack` rewrites
