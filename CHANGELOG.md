@@ -1,7 +1,11 @@
 # Changelog
 
-## Unreleased
+## 0.8.15 — 2026-12-01
 
+- Repository metadata now points at the single public source repository
+  `Dreamaniax/dsh-config-sync`; the former standalone release snapshot
+  (`Dreamaniax/dsh-syn-config`) was retired. Install instructions, `SECURITY.md`,
+  the marketplace index and the release docs follow the same repository.
 - Sync scope narrowed: `pack`/`push` no longer copy the five profile settings
   files (`package.json`, `cordis.patch.yml`, `cordis.yml`, `pnpm-lock.yaml`,
   `pnpm-workspace.yaml`) nor mirror `~/.dsh/learning/scripts` into `weekly/`.

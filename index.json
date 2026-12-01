@@ -43,13 +43,13 @@
         "zh": "DSH 配置同步"
       },
       "description": {
-        "en": "Keeps DSH skills, profile settings and AGENTS.md in sync with a private git repository: status, six-section health check, fast-forward pull, secret redaction and scan, and a snapshot-plus-push flow. All writes default to a dry run.",
-        "zh": "把 DSH 技能、profile 设置与 AGENTS.md 与私有 git 仓库双向同步：状态、六节体检、快进拉取、密钥脱敏与扫描，以及快照+推送；所有写操作默认 dry run。"
+        "en": "Keeps DSH skills, cross-agent skills, AGENTS.md and marketplace state in sync with a private git repository: status, six-section health check, fast-forward pull, secret redaction and scan, and a snapshot-plus-push flow. Profile settings and weekly scripts stay local. All writes default to a dry run.",
+        "zh": "把 DSH 技能、跨 agent 技能、AGENTS.md 与市场状态同私有 git 仓库同步：状态、六节体检、快进拉取、密钥脱敏与扫描，以及快照+推送；profile 设置与周报脚本留在本机。所有写操作默认 dry run。"
       },
       "author": "Dreamaniax",
-      "homepage": "https://github.com/Dreamaniax/dsh-syn-config#readme",
+      "homepage": "https://github.com/Dreamaniax/dsh-config-sync#readme",
       "repository": {
-        "url": "https://github.com/Dreamaniax/dsh-syn-config"
+        "url": "https://github.com/Dreamaniax/dsh-config-sync"
       },
       "icon": "assets/icon-180.png",
       "category": "workflow",
@@ -64,8 +64,8 @@
       ],
       "versions": [
         {
-          "version": "0.8.11",
-          "publishTimestamp": 1794545185,
+          "version": "0.8.15",
+          "publishTimestamp": 1796130976,
           "source": {
             "type": "npm"
           },

@@ -35,12 +35,11 @@ hardware; a matrix is the only repeatable proof.
 
 ### N2. Release automation with provenance — landed in 0.8.9
 
-A release is now: bump, commit, `scripts/release-public.sh --yes` (snapshot +
-tag). The public snapshot's `publish.yml` re-runs every gate, publishes with
-provenance and creates the release with the exact tarball. That is exactly
+A release is now: bump, commit, tag. The same-repository `publish.yml` re-runs every gate, publishes
+with provenance and creates the release with the exact tarball. That is exactly
 where the 0.8.3 incident came from (a comment block shipped because the gate's exit code was masked by
 a pipe). A tag-triggered workflow that runs `publish-check`, tests, `npm publish --provenance`, then
-creates the snapshot and the GitHub release makes the order machine-enforced instead of remembered.
+creates the GitHub release makes the order machine-enforced instead of remembered.
 **Why necessary:** the plugin carries its own updates (property 2); a release that skips a gate
 reaches every machine.
 

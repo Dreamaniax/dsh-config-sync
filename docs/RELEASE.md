@@ -8,7 +8,7 @@
 
 ```bash
 node scripts/publish-check.mjs     # 不允许：账号名/私有仓库 URL/launchd 标签/家目录路径
-node --test "test/*.test.mjs"      # 81 例
+node --test "test/*.test.mjs"      # 101 例
 node scripts/verify.mjs            # 安装形态
 ```
 
@@ -16,7 +16,7 @@ node scripts/verify.mjs            # 安装形态
 
 **A. npm（已发布）**
 
-`dsh-syn-config@0.7.1` 已在 registry 上：<https://www.npmjs.com/package/dsh-syn-config>（34 个文件，234 KB unpacked）。
+`dsh-syn-config@0.8.14` 已在 registry 上：<https://www.npmjs.com/package/dsh-syn-config>。0.8.15 起由 tag 触发的 Publish 自动发布（见 §9）。
 
 首次发布踩到的两个坑，记下来免得下台机器重踩：
 
@@ -25,44 +25,39 @@ node scripts/verify.mjs            # 安装形态
 
 ```bash
 npm login
-npm publish --access public
-npm view dsh-syn-config version   # 0.7.1
+npm publish --access public       # 手工兜底；正常走 tag + CI
+npm view dsh-syn-config version   # 0.8.15
 ```
 
 **B. GitHub Release tarball（不发 npm 时的兜底，市场会优先展示它）**
 
 ```bash
-npm pack                           # dsh-syn-config-0.7.0.tgz
-gh release create v0.7.0 dsh-syn-config-0.7.0.tgz
+npm pack                           # dsh-syn-config-0.8.15.tgz
+gh release create v0.8.15 dsh-syn-config-0.8.15.tgz
 ```
 
-## 2. 仓库公开（这一步有隐私前提）
+## 2. 公开仓库：单一仓库
 
-市场的维护者会**实际阅读仓库**，所以仓库必须公开。但**历史不能直接公开**：早期提交里带着私有配置仓库的 URL（`assets/syn-dsh.md` 已在新版本里清掉，旧提交仍在）。
+市场和 npm 都指向 `Dreamaniax/dsh-config-sync`（public，2026-11-11 创建）。不再从开发仓库另建快照仓：
+公开历史就是发布历史，发布流水线每次跑 `publish-check --deep` 复检。
 
-推荐做法：**新建一个干净的公开仓库**，只放一个压缩后的初始提交，旧仓库留作私有归档：
+旧快照仓 `Dreamaniax/dsh-syn-config` 已于 2026-12-01 删除；已发布的 `dsh-syn-config@0.8.14` 及更早版本的
+npm 元数据仍记录旧地址，属于历史版本，不再维护。0.8.15 起元数据指向 `Dreamaniax/dsh-config-sync`。
 
-```bash
-git clone --depth 1 . /tmp/dsh-syn-config-public
-cd /tmp/dsh-syn-config-public && rm -rf .git
-git init && git add -A && git commit -m "feat: dsh-syn-config 0.7.0"
-git branch -M main
-gh repo create Dreamaniax/dsh-syn-config --public --source . --remote origin --push
-gh repo edit Dreamaniax/dsh-syn-config --add-topic dsh-plugin
-```
+仓库需带 `dsh-plugin` topic，默认分支为 `main`。
 
 ## 3. 提 PR（一个文件）
 
-仓库 `awesome-dsh-plugin/awesome-dsh-plugin`，新增 `data/plugins/Dreamaniax__dsh-syn-config.yml`：
+仓库 `awesome-dsh-plugin/awesome-dsh-plugin`，新增 `data/plugins/Dreamaniax__dsh-config-sync.yml`：
 
 ```yaml
-url: https://github.com/Dreamaniax/dsh-syn-config
-name: Dreamaniax/dsh-syn-config
+url: https://github.com/Dreamaniax/dsh-config-sync
+name: Dreamaniax/dsh-config-sync
 category: workflow
 description:
-  en: 'Syncs DSH skills, profile settings and AGENTS.md with a private git repository: status, six-section health check, pull, secret redaction, and a snapshot-plus-push flow.'
-  zh: '把 DSH 技能、profile 设置与 AGENTS.md 与私有 git 仓库双向同步：状态、六节体检、拉取、密钥脱敏，以及快照+推送。'
-icon: https://raw.githubusercontent.com/Dreamaniax/dsh-syn-config/main/assets/icon-180.png
+  en: 'Syncs DSH skills, cross-agent skills, AGENTS.md and marketplace state with a private git repository: status, six-section health check, pull, secret redaction, and a snapshot-plus-push flow. Profile settings and weekly scripts stay local.'
+  zh: '把 DSH 技能、跨 agent 技能、AGENTS.md 与市场状态同私有 git 仓库同步：状态、六节体检、拉取、密钥脱敏，以及快照+推送；profile 设置与周报脚本留在本机。'
+icon: https://raw.githubusercontent.com/Dreamaniax/dsh-config-sync/main/assets/icon-180.png
 ```
 
 ## 4. 会被 CI 挡住的硬条件
@@ -70,8 +65,8 @@ icon: https://raw.githubusercontent.com/Dreamaniax/dsh-syn-config/main/assets/ic
 | 条件 | 我们的状态 |
 |---|---|
 | 仓库声明 `dsh.bundle`（可 `dsh plugin add`） | ✅ `dsh.bundle.patch` |
-| 仓库**创建满 1 天** | ⏳ 新仓库刚建，**PR 次日再提**，否则 CI 自动打回 |
-| 有真实可用的代码 | ✅ 6 个工具 + 命令 + 状态卡 + 81 例测试 |
+| 仓库**创建满 1 天** | ✅ 2026-11-11 创建，已满足 |
+| 有真实可用的代码 | ✅ 6 个工具 + 命令 + 状态卡 + 101 例测试 |
 | 加 `dsh-plugin` topic | 步骤 2 已带 |
 | 描述与代码一致 | 描述里只写真实存在的工具与行为 |
 | 官方 `@deepseek-ai/*` 用 peerDependencies | ✅ 本插件不依赖官方包 |
@@ -113,8 +108,8 @@ icon: https://raw.githubusercontent.com/Dreamaniax/dsh-syn-config/main/assets/ic
 
 | 工作流 | 位置 | 触发 | 做什么 |
 | --- | --- | --- | --- |
-| `CI` | 开发仓库 `.github/workflows/ci.yml` | push main / PR / 手动 | 3 系统 × Node 20/22 矩阵：单测、`publish-check`、打包冒烟；非 Windows 另跑 `parity.mjs` |
-| `Publish` | 公开快照 `.github/workflows/publish.yml` | 推 `v*` tag / 手动（默认 dry-run） | 校验 tag 与版本一致 → 单测 → 门禁 `--deep` → 打包冒烟 → `npm publish --provenance` → 建 Release 并附 tarball |
+| `CI` | 同一公开仓库 `.github/workflows/ci.yml` | push main / PR / 手动 | 3 系统 × Node 20/22 矩阵：单测、`publish-check`、打包冒烟 |
+| `Publish` | 同一公开仓库 `.github/workflows/publish.yml` | 推 `v*` tag / 手动（默认 dry-run） | 校验 tag 与版本一致 → 单测 → 门禁 `--deep` → 打包冒烟 → `npm publish --provenance` → 建 Release 并附 tarball |
 
 发布一个新版本：
 
@@ -122,15 +117,18 @@ icon: https://raw.githubusercontent.com/Dreamaniax/dsh-syn-config/main/assets/ic
 npm version patch --no-git-tag-version   # 或 minor/major
 # 同步 index.json 的 version 与 publishTimestamp
 git commit -am "plugins: dsh-syn-config X.Y.Z"
-bash scripts/release-public.sh --yes     # 单提交快照 + 推 vX.Y.Z tag
-gh run watch -R Dreamaniax/dsh-syn-config
+git push origin main
+git tag vX.Y.Z && git push origin vX.Y.Z   # tag 触发 Publish
+gh run watch -R Dreamaniax/dsh-config-sync
 ```
 
-凭据（二选一，配置在**公开仓库**）：
+凭据（二选一，配置在 `Dreamaniax/dsh-config-sync`）：
 
 1. **npm trusted publisher（推荐）**：npmjs.com → 包设置 → Trusted Publisher →
-   GitHub `Dreamaniax/dsh-syn-config`、workflow `publish.yml`。之后不需要任何 secret。
-2. **`NPM_TOKEN` secret**：`gh secret set NPM_TOKEN -R Dreamaniax/dsh-syn-config`，用能发布该包的 granular token。
+   GitHub `Dreamaniax/dsh-config-sync`、workflow `publish.yml`。之后不需要任何 secret。
+   注意：0.8.14 及更早版本的 trusted publisher 指向已删除的 `Dreamaniax/dsh-syn-config`；
+   发布 0.8.15 前必须先在 npm 网站改成新仓库，否则 tag 触发的 Publish 会在 npm 步失败。
+2. **`NPM_TOKEN` secret**：`gh secret set NPM_TOKEN -R Dreamaniax/dsh-config-sync`，用能发布该包的 granular token。
 
 没有凭据时，tag 触发的 Publish 会在发布步失败，但前面的门禁仍会跑——这正是要的信号：
 **先把闸门跑绿，再谈发布。**

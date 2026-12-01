@@ -1,8 +1,8 @@
 name: Publish
 
-# Tag-driven release. The public repository is a single-commit snapshot per
-# version, so this workflow lives in the snapshot and is triggered by the tag
-# that scripts/release-public.sh pushes. Nothing is published by hand.
+# Tag-driven release. This workflow lives in the same public repository that
+# ships the package: a v* tag runs every gate, publishes with provenance and
+# creates the GitHub release. Nothing is published by hand.
 on:
   push:
     tags: ['v*']

@@ -91,7 +91,7 @@ git -C $odd add -A; git -C $odd commit -m init
 从源码目录（GitHub 上 clone 一份）：
 
 ```powershell
-git clone https://github.com/Dreamaniax/dsh-syn-config $env:TEMP\dsh-syn-src
+git clone https://github.com/Dreamaniax/dsh-config-sync $env:TEMP\dsh-syn-src
 cd $env:TEMP\dsh-syn-src
 node scripts/install.mjs --dry-run
 node scripts/install.mjs

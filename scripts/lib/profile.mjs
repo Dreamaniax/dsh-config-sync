@@ -252,7 +252,7 @@ export function createProjection(linkPath, target) {
             `  junction: ${junctionError?.message ?? junctionError}\n` +
             `  symlink:  ${symlinkError?.message ?? symlinkError}\n` +
             'Move the checkout to a local NTFS drive, or use the official route:\n' +
-            '  dsh plugin --profile desktop add github:Dreamaniax/dsh-syn-config',
+            '  dsh plugin --profile desktop add github:Dreamaniax/dsh-config-sync',
         )
       }
     }

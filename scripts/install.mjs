@@ -14,7 +14,7 @@
  *
  * The preferred end-user route on DSH Desktop 0.2.x is a package install:
  *
- *   dsh plugin --profile desktop add github:Dreamaniax/dsh-syn-config
+ *   dsh plugin --profile desktop add github:Dreamaniax/dsh-config-sync
  *
  * Usage:
  *   node scripts/install.mjs [--profile desktop] [--home <dsh-home>] [--dry-run]
@@ -58,7 +58,7 @@ Usage: node scripts/install.mjs [options]
   -h, --help        show this help
 
 A production install does not use this script:
-  dsh plugin --profile desktop add github:Dreamaniax/dsh-syn-config
+  dsh plugin --profile desktop add github:Dreamaniax/dsh-config-sync
 `
 
 function fail(message) {

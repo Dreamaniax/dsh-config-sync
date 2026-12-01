@@ -21,20 +21,20 @@ deployed configuration — are **refused** unless the machine opts in with `allo
 
 ## What a release contains
 
-The npm tarball and the public snapshot are built **from the tracked tree only**. Both are checked
-before every release:
+The npm tarball is built **from the tracked tree only** and is checked before every release:
 
 ```bash
 node scripts/publish-check.mjs          # tracked files: no home paths, emails, scheduler labels, private repo URLs
-node scripts/publish-check.mjs --deep   # also reports private tokens in old commits
+node scripts/publish-check.mjs --deep   # also scans old commits for the same private tokens
 ```
 
-`--deep` is a report, not a gate: history is not shipped, because the public repository is a single
-clean snapshot commit. Old commits of the development repository do contain two private tokens (a private repository URL
-and a personal scheduler label); if that repository is ever made public, rewrite its history first. Nothing in the published package or snapshot comes from those commits.
+`--deep` is a report in day-to-day work and a gate in the release workflow. The public repository
+(`Dreamaniax/dsh-config-sync`) is the same tree the package is built from, so its history is scanned
+before every release. Do not commit private repository URLs or machine-local scheduler labels; if one
+slips in, rotate/clean before the next release.
 
 ## Reporting a vulnerability
 
-Open a private security advisory on https://github.com/Dreamaniax/dsh-syn-config, or a normal issue
+Open a private security advisory on https://github.com/Dreamaniax/dsh-config-sync, or a normal issue
 if the report contains nothing sensitive. Please include the version (`dsh_sync_diag` prints it) and
 the smallest reproduction you have. Do not paste real credentials — a masked prefix is enough.

@@ -83,7 +83,7 @@ dsh plugin --profile desktop add dsh-syn-config
 From GitHub:
 
 ```bash
-dsh plugin --profile desktop add github:Dreamaniax/dsh-syn-config
+dsh plugin --profile desktop add github:Dreamaniax/dsh-config-sync
 ```
 
 `dsh plugin add` writes `dependencies` + lock but **not** `dsh.profile.bundles`; the GUI path
