@@ -328,7 +328,10 @@ describe('updateMachine execution', () => {
     assert.ok(result.apply.tail.includes('__SECRET__'))
     assert.ok(result.notes.some((note) => note.includes('重启')))
 
-    assert.deepEqual(applyOptions.command, ['bash', join(repo, 'scripts', 'apply.sh'), '--yes'])
+    assert.deepEqual(
+      applyOptions.command,
+      applyInvocation({ platform: process.platform, repoPath: repo }).command,
+    )
     assert.equal(applyOptions.options.cwd, repo)
     assert.equal(applyOptions.options.timeoutMs, 1234)
     assert.equal(applyOptions.options.shell, false)
