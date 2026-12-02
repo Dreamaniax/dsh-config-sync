@@ -1,5 +1,19 @@
 # Changelog
 
+## Unreleased — 2026-12-02
+
+- Profile plugin set is now a trackable contract. `profiles/<p>/plugins.json`
+  records `registry`, `local` and `bundles` names only — no versions — and
+  `cordis.template.yml` is a sanitized bootstrap template using `__DSH_HOME__`.
+- `doctor` compares the plugin **set** when `plugins.json` exists: missing
+  contract plugins are errors, extra local plugins and bundle drift are
+  warnings, and version differences are informational. `cordis.patch.yml`
+  differences drop to info because the five profile settings files stay local.
+- `scripts/doctor.sh` expands `__DSH_HOME__` before comparing the cordis file,
+  matching the plugin (parity previously drifted by those two lines on a real
+  machine).
+- Test count: 103.
+
 ## 0.8.15 — 2026-12-01
 
 - Repository metadata now points at the single public source repository

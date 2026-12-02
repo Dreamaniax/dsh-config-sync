@@ -178,3 +178,43 @@ test('doctor flags a live configuration that still holds a placeholder', async (
   assert.ok(text.includes('残留占位符'), text)
   assert.equal(result.exitCode, 1)
 })
+
+test('doctor compares the plugin set from plugins.json without comparing versions', async () => {
+  const { repo, home } = buildFixture('contract-set')
+  writeFileSync(join(repo, 'profiles', 'desktop', 'plugins.json'), `${JSON.stringify({
+    profile: 'desktop', registry: ['pkg-a', 'pkg-b'], local: [], bundles: ['b1'],
+  }, null, 2)}\n`)
+  writeFileSync(join(home, 'profiles', 'desktop', 'package.json'), `${JSON.stringify({
+    name: 'p', private: true,
+    dependencies: { 'pkg-a': '^9.9.9', 'pkg-b': '1.0.0' },
+    dsh: { profile: { bundles: ['b1'] } },
+  }, null, 2)}\n`)
+  for (const name of ['pkg-a', 'pkg-b']) {
+    mkdirSync(join(home, 'profiles', 'desktop', 'node_modules', name), { recursive: true })
+    writeFileSync(join(home, 'profiles', 'desktop', 'node_modules', name, 'package.json'), `${JSON.stringify({ name, version: '0.0.1' })}\n`)
+  }
+  const result = await runDoctor({ repoPath: repo, dshHome: home, agentsHome: join(home, 'agents'), profile: 'desktop', offline: true })
+  const profile = sectionById(result, 'profile')
+  const text = profile.items.map((entry) => entry.text).join('\n')
+  assert.equal(profile.status, 'ok', text)
+  assert.ok(text.includes('插件集合与 plugins.json 一致（2 个）'), text)
+  assert.ok(text.includes('插件版本按本机解析'), text)
+  assert.ok(!text.includes('package.json（插件清单）与仓库不同'), text)
+})
+
+test('doctor flags a contract plugin that is missing locally', async () => {
+  const { repo, home } = buildFixture('contract-missing')
+  writeFileSync(join(repo, 'profiles', 'desktop', 'plugins.json'), `${JSON.stringify({
+    profile: 'desktop', registry: ['pkg-a', 'pkg-b'], local: [], bundles: [],
+  }, null, 2)}\n`)
+  writeFileSync(join(home, 'profiles', 'desktop', 'package.json'), `${JSON.stringify({
+    name: 'p', private: true, dependencies: { 'pkg-a': '1.0.0' }, dsh: { profile: { bundles: [] } },
+  }, null, 2)}\n`)
+  mkdirSync(join(home, 'profiles', 'desktop', 'node_modules', 'pkg-a'), { recursive: true })
+  writeFileSync(join(home, 'profiles', 'desktop', 'node_modules', 'pkg-a', 'package.json'), '{"name":"pkg-a","version":"1.0.0"}\n')
+  const result = await runDoctor({ repoPath: repo, dshHome: home, agentsHome: join(home, 'agents'), profile: 'desktop', offline: true })
+  const profile = sectionById(result, 'profile')
+  const text = profile.items.map((entry) => entry.text).join('\n')
+  assert.equal(profile.status, 'error', text)
+  assert.ok(text.includes('契约插件未安装：pkg-b'), text)
+})

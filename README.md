@@ -12,7 +12,7 @@ Keep a DeepSeek Harness setup — skills, cross-agent skills, `AGENTS.md` and ma
 | Feature | 功能 | What it does · 说明 |
 |---|---|---|
 | Status tool | 状态 | Reads branch, upstream, ahead/behind, dirty count. Network is opt-in (`fetch: true`). · 读分支、上游、领先/落后、脏文件数；默认不联网。 |
-| Doctor tool | 体检 | Six sections with the same verdicts and exit codes as `doctor.sh` (0 clean / 2 warnings / 1 blocking), returned as structured JSON. · 六节体检，判定与退出码和 `doctor.sh` 一致，返回结构化 JSON。 |
+| Doctor tool | 体检 | Six sections with the same verdicts and exit codes as `doctor.sh` (0 clean / 2 warnings / 1 blocking), returned as structured JSON. When the target repo has `profiles/<p>/plugins.json`, the profile section compares the plugin **set** (registry names, local links, bundles) instead of package.json specs; versions are resolved per machine and never compared. · 六节体检，判定与退出码和 `doctor.sh` 一致；仓库有插件契约时只比插件集合，版本按本机解析、不跨机比较。 |
 | Pull tool | 拉取 | `git pull --ff-only`, then mirrors `skills/`, `agents-skills/` and market state into `~/.dsh`. Dry-run by default. · 快进拉取后镜像技能与市场状态；默认演练。 |
 | Push tool | 推送 | Snapshot → lint → redact → scan → commit → push. Dry-run by default; stops on divergence instead of rebasing or forcing. · 快照→lint→脱敏→扫描→提交→推送；默认演练；分叉即停。 |
 | Secrets tool | 密钥 | `scan` / `redact` / `inject` / `refresh` / `fingerprint`. Refuses to write a real secret unless the machine explicitly opts in. · 五个动作；除非本机显式开启，否则拒绝写入真实密钥。 |
@@ -68,7 +68,7 @@ data is available as JSON from the six tools, so agents can act on it without pa
 | Git is never rewritten | 不改写历史 | No `rebase`, no `push --force`, no `reset --hard`. Divergence stops and asks a human to merge. · 分叉时停下交给人合并。 |
 | Secrets stay human-injected | 密钥由人注入 | `inject` / `refresh` are refused unless the profile opts in with `allowSecretInject: true`. The documented path is running `apply.sh --yes` yourself. · 默认拒绝，推荐人工执行。 |
 | No telemetry, no outbound calls | 无遥测、无外联 | Only the git remote you configured; one loopback-bound HTTP server for the panel. · 只连你自己配置的 git 远端；面板只走本机回环。 |
-| Upload scope is explicit | 上传范围明确 | `skills/`, `agents-skills/`, `AGENTS.md`, `.dsh-market/` (its `log.ndjson` stays local) and `MANIFEST.md`. The five profile settings files and the weekly scripts stay local; only `weekly/history.jsonl` is tracked data. `sessions/`, `secrets.env`, credentials are never uploaded. · profile 设置与周报脚本不上传；会话、密钥、凭据永不上传。 |
+| Upload scope is explicit | 上传范围明确 | `skills/`, `agents-skills/`, `AGENTS.md`, `.dsh-market/` (its `log.ndjson` stays local) and `MANIFEST.md`. The five profile settings files and the weekly scripts stay local; the `profiles/<p>/plugins.json` plugin contract and `cordis.template.yml` bootstrap template are tracked instead. Only `weekly/history.jsonl` is tracked data. `sessions/`, `secrets.env`, credentials are never uploaded. · profile 设置与周报脚本不上传；会话、密钥、凭据永不上传。 |
 | The plugin is not the bootstrap | 插件不是引导 | On a brand-new machine the plugin does not exist yet; `dsh-config/scripts/apply.sh` is what installs it. · 新机第一条命令仍是 `apply.sh`。 |
 | Not a scheduler | 不是调度器 | It never installs or edits cron / launchd / Task Scheduler entries; the weekly pipeline ships with its own plugin. · 从不安装或修改定时任务；周报流水线随其插件分发。 |
 
@@ -158,7 +158,7 @@ Add `config` to the plugin row in the profile's `cordis.patch.yml`:
 ## Development · 开发
 
 ```bash
-node --test "test/*.test.mjs"    # 101 tests: parsing, redaction, scanning, doctor sections,
+node --test "test/*.test.mjs"    # 103 tests: parsing, redaction, scanning, doctor sections, plugin-contract set checks,
                                  # real git repositories, plugin contract, HTTP routes
 node scripts/parity.mjs          # doctor parity with scripts/doctor.sh
 node scripts/verify.mjs          # manifest / projection / module / tools / repository
