@@ -22,7 +22,7 @@ import {
   planPayload,
   registerStatusRoute,
 } from '../lib/core/http.js'
-import { formatDoctor, formatPlan, formatStatus } from '../lib/core/commands.js'
+import { formatDoctor, formatPlan, formatStatus, formatUpdate } from '../lib/core/commands.js'
 
 const scratch = mkdtempSync(join(tmpdir(), 'dsh-syn-config-http-'))
 
@@ -179,4 +179,44 @@ test('a plan table lists the numbers, not the patches', () => {
   })
   assert.match(text, /\| 远端提交 \| 2 \|/)
   assert.match(text, /skills \+1 ~0 -2/)
+})
+
+test('the plan payload projects an update plan without diff bodies or secrets', () => {
+  const update = planPayload('update', {
+    ok: true,
+    reasons: [],
+    repo: { branch: 'main', clean: true, ahead: 0, behind: 2, incoming: [{ sha: 'a'.repeat(40), subject: 'incoming' }] },
+    missingPlugins: ['pkg-a', 'pkg-b'],
+    secrets: { envPresent: true, cordisPresent: true },
+    pull: { incomingCommits: 2, mirrors: [{ name: 'skills', added: 1, updated: 0, deleted: 0 }], warnings: [] },
+    warnings: ['redacted'],
+  })
+  assert.equal(update.action, 'update')
+  assert.equal(update.incomingCommits, 2)
+  assert.equal(update.repo.behind, 2)
+  assert.deepEqual(update.missingPlugins, ['pkg-a', 'pkg-b'])
+  assert.equal(update.secrets.envPresent, true)
+  assert.equal(update.mirrors[0].added, 1)
+  assert.equal(JSON.stringify(update).includes('diff'), false)
+})
+
+test('the update formatter shows the execute hint and every blocking reason', () => {
+  const text = formatUpdate({
+    ok: false,
+    dryRun: true,
+    repoPath: '/repo',
+    profile: 'desktop',
+    reasons: ['工作区不干净（2 个变更）'],
+    repo: { present: true, branch: 'main', clean: false, ahead: 0, behind: 0, incoming: [] },
+    missingPlugins: [],
+    secrets: { envPresent: true, cordisPresent: true },
+    pull: null,
+    apply: null,
+    warnings: [],
+    notes: [],
+  }, false)
+  assert.match(text, /update blocked/)
+  assert.match(text, /工作区不干净/)
+  assert.match(text, /\/syn-dsh update now/)
+  assert.match(text, /apply\.sh --yes/)
 })

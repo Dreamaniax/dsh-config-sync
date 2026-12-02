@@ -12,7 +12,13 @@
 - `scripts/doctor.sh` expands `__DSH_HOME__` before comparing the cordis file,
   matching the plugin (parity previously drifted by those two lines on a real
   machine).
-- Test count: 103.
+- `/syn-dsh update [now]`: a read-only update plan (fetch, incoming commits,
+  mirror deltas, missing contract plugins, secret-file presence) and an
+  execution path that runs `git pull --ff-only`, then the repository's
+  `apply.sh --yes` (Windows: `apply.cmd --yes`) and asks for a DSH restart.
+  Guards: `main` only, clean worktree, no divergence; a failure stops without
+  retry and it never pushes. The panel exposes only the read-only plan.
+- Test count: 119 (16 new update/http tests, including the profile-local guard).
 
 ## 0.8.15 — 2026-12-01
 

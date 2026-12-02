@@ -2,8 +2,8 @@
  * Browser half: a status chip in the composer dock, and a small panel behind it.
  *
  * The chip answers "am I in sync?". The panel answers "what should I do next?"
- * without leaving the input box: one health check, the dry-run plan of a pull
- * and of a push, and a secret scan. Every one of those is a `GET` on a
+ * without leaving the input box: one health check, the dry-run plan of a pull,
+ * an update and a push, and a secret scan. Every one of those is a `GET` on a
  * read-only route — the panel can *look*, never write. Anything that mutates
  * still goes through `/syn-dsh … now`, which is the only path that writes, and
  * the panel gives you that command on one click (copy).
@@ -22,10 +22,11 @@ window.__ModuleLoader__.load({
     const PLAN_URL = `${BASE}/plan`
     const SECRETS_URL = `${BASE}/secrets`
 
-    /** The four things the panel can look at, and the command that acts on it. */
+    /** The five things the panel can look at, and the command that acts on it. */
     const ACTIONS = [
       { id: 'doctor', label: '体检', url: DOCTOR_URL, command: '/syn-dsh doctor' },
       { id: 'pull', label: '拉取计划', url: `${PLAN_URL}?action=pull`, command: '/syn-dsh pull now' },
+      { id: 'update', label: '更新计划', url: `${PLAN_URL}?action=update`, command: '/syn-dsh update now' },
       { id: 'push', label: '推送计划', url: `${PLAN_URL}?action=push`, command: '/syn-dsh push now' },
       { id: 'secrets', label: '密钥扫描', url: SECRETS_URL, command: '/syn-dsh secrets scan' },
     ]
@@ -92,6 +93,28 @@ window.__ModuleLoader__.load({
       if (action === 'pull') {
         const mirrors = (body.mirrors ?? []).map((m) => `${m.name} +${m.added} ~${m.updated} -${m.deleted}`).join(' · ')
         return [`远端提交：${body.incomingCommits ?? 0}`, `${String(body.before ?? '').slice(0, 7)} → ${String(body.after ?? '').slice(0, 7)}`, mirrors].filter(Boolean).join('\n')
+      }
+      if (action === 'update') {
+        // The dry-run plan may arrive flattened (the HTTP route) or as the raw
+        // update result (repo facts + a nested pull summary). Read both.
+        const repo = body.repo ?? {}
+        const pull = body.pull ?? {}
+        const incoming = body.incomingCommits ?? pull.incomingCommits ?? (Array.isArray(repo.incoming) ? repo.incoming.length : 0)
+        const mirrorRows = Array.isArray(body.mirrors) ? body.mirrors : Array.isArray(pull.mirrors) ? pull.mirrors : []
+        const mirrors = mirrorRows.map((m) => `${m.name} +${m.added ?? 0} ~${m.updated ?? 0} -${m.deleted ?? 0}`).join(' · ')
+        const missing = Array.isArray(body.missingPlugins) ? body.missingPlugins : []
+        const secrets = body.secrets ?? {}
+        const reasons = Array.isArray(body.reasons) ? body.reasons : []
+        const head = reasons.length > 0
+          ? `不可执行：${reasons[0]}`
+          : `可更新：${repo.branch || 'main'}${repo.clean === false ? ' · 工作区有改动' : ''} · 拉取提交 ${incoming}`
+        return [
+          head,
+          pull.before || pull.after ? `${String(pull.before ?? '').slice(0, 7)} → ${String(pull.after ?? '').slice(0, 7)}` : '',
+          mirrors,
+          `缺插件：${missing.length === 0 ? '无' : `${missing.length} 个（${missing.slice(0, 3).join(', ')}）`}`,
+          `密钥文件：env ${secrets.envPresent ? '✅' : '❌'} · cordis ${secrets.cordisPresent ? '✅' : '❌'}`,
+        ].filter(Boolean).join('\n')
       }
       if (action === 'push') {
         const c = body.changes ?? {}
@@ -271,7 +294,7 @@ window.__ModuleLoader__.load({
           ),
           h(ResultBox, { text: panel.text, command: active === undefined ? '/syn-dsh status' : active.command }),
           h('div', { style: { marginTop: '6px', opacity: 0.6, fontSize: '11px' } },
-            '面板只读；真正的写操作要用上面的命令加 now。'),
+            '面板只读；写操作要用上面的命令加 now（update now = 拉取 + apply，完成后重启 DSH）。'),
         ) : null,
       )
     }

@@ -14,10 +14,11 @@ Keep a DeepSeek Harness setup — skills, cross-agent skills, `AGENTS.md` and ma
 | Status tool | 状态 | Reads branch, upstream, ahead/behind, dirty count. Network is opt-in (`fetch: true`). · 读分支、上游、领先/落后、脏文件数；默认不联网。 |
 | Doctor tool | 体检 | Six sections with the same verdicts and exit codes as `doctor.sh` (0 clean / 2 warnings / 1 blocking), returned as structured JSON. When the target repo has `profiles/<p>/plugins.json`, the profile section compares the plugin **set** (registry names, local links, bundles) instead of package.json specs; versions are resolved per machine and never compared. · 六节体检，判定与退出码和 `doctor.sh` 一致；仓库有插件契约时只比插件集合，版本按本机解析、不跨机比较。 |
 | Pull tool | 拉取 | `git pull --ff-only`, then mirrors `skills/`, `agents-skills/` and market state into `~/.dsh`. Dry-run by default. · 快进拉取后镜像技能与市场状态；默认演练。 |
+| Update command | 更新 | `/syn-dsh update` is a read-only plan: `git fetch`, incoming commits, mirror deltas, missing contract plugins, and whether `secrets.env` / `cordis.patch.yml` exist. `update now` runs `git pull --ff-only`, then the repository's `apply.sh --yes` (Windows: `apply.cmd --yes`), and asks for a DSH restart. Guards: `main` only, clean worktree, no divergence; failures stop without retry and it never pushes. · 只读计划看拉取提交、镜像差异、缺插件与密钥文件；`now` 拉取后跑 apply，最后提示重启。守卫：仅 main、工作区干净、无分叉；失败不重试、绝不推送。 |
 | Push tool | 推送 | Snapshot → lint → redact → scan → commit → push. Dry-run by default; stops on divergence instead of rebasing or forcing. · 快照→lint→脱敏→扫描→提交→推送；默认演练；分叉即停。 |
 | Secrets tool | 密钥 | `scan` / `redact` / `inject` / `refresh` / `fingerprint`. Refuses to write a real secret unless the machine explicitly opts in. · 五个动作；除非本机显式开启，否则拒绝写入真实密钥。 |
 | Diagnostics tool | 自检 | Reports what actually registered at startup — service availability and the error text of each step. · 报告本次启动真正注册了什么：服务可用性与每一步的错误原文。 |
-| Slash command | 斜杠命令 | `/syn-dsh status · doctor · pull · push · secrets`; writes need the word `now`. · 写操作必须带 `now`。 |
+| Slash command | 斜杠命令 | `/syn-dsh status · doctor · pull · push · update · secrets`; writes need the word `now`. · 写操作必须带 `now`。 |
 | Status chip + panel | 状态灯与面板 | A dot above the input box, with a read-only panel behind it (see UI below). · 输入框上方的圆点，点开是只读面板（见下）。 |
 | Bundled skill | 随包技能 | `syn-dsh` ships inside the package, so the instructions travel with the plugin. · 技能随包分发，不依赖配置仓库。 |
 
@@ -40,12 +41,13 @@ Above the composer, always visible. Colour answers “am I in sync?”.
 
 ### 2. Panel · 面板
 
-Click the chip. Width ≈360 px, four actions, each a read-only `GET`:
+Click the chip. Width ≈360 px, five actions, each a read-only `GET`:
 
 | Button | 按钮 | Shows · 展示 | Acts via · 真正的写操作 |
 |---|---|---|---|
 | 体检 | Doctor | Section marks (`✅⚠️❌`) + blocking/warning counts | `/syn-dsh doctor` |
 | 拉取计划 | Pull plan | Incoming commits, `before → after`, per-mirror `+add ~update -delete` | `/syn-dsh pull now` |
+| 更新计划 | Update plan | Incoming commits, mirror deltas, missing contract plugins, secret-file presence; blockers when a guard fails | `/syn-dsh update now` |
 | 推送计划 | Push plan | Change counts, gate results (`lint / redact / scan`), commit state | `/syn-dsh push now` |
 | 密钥扫描 | Secrets scan | Number of plaintext hits | `/syn-dsh secrets scan` |
 
@@ -63,8 +65,8 @@ data is available as JSON from the six tools, so agents can act on it without pa
 
 | Boundary | 边界 | Detail · 细节 |
 |---|---|---|
-| No GUI writes | 面板不写 | All four panel actions are `GET` on read-only routes; every other method returns 405. · 四个面板动作都是只读 GET，其它方法 405。 |
-| Dry-run by default | 默认演练 | `pull`, `push`, and all secret writes do nothing until an explicit flag or the word `now`. · 未显式确认前不产生任何写入。 |
+| No GUI writes | 面板不写 | All five panel actions are `GET` on read-only routes; every other method returns 405. · 五个面板动作都是只读 GET，其它方法 405。 |
+| Dry-run by default | 默认演练 | `pull`, `push`, `update`, and all secret writes do nothing until an explicit flag or the word `now`. · 未显式确认前不产生任何写入。 |
 | Git is never rewritten | 不改写历史 | No `rebase`, no `push --force`, no `reset --hard`. Divergence stops and asks a human to merge. · 分叉时停下交给人合并。 |
 | Secrets stay human-injected | 密钥由人注入 | `inject` / `refresh` are refused unless the profile opts in with `allowSecretInject: true`. The documented path is running `apply.sh --yes` yourself. · 默认拒绝，推荐人工执行。 |
 | No telemetry, no outbound calls | 无遥测、无外联 | Only the git remote you configured; one loopback-bound HTTP server for the panel. · 只连你自己配置的 git 远端；面板只走本机回环。 |
@@ -116,6 +118,7 @@ and the two manifest entries; backups are kept.
 | `/syn-dsh status` | 状态 | Same data as the chip, as text. · 与状态灯同源。 |
 | `/syn-dsh doctor` | 体检 | Six sections; add `online` to allow `git fetch`. · 六节体检，`online` 才联网。 |
 | `/syn-dsh pull` | 拉取 | Dry-run; `pull now` performs the fast-forward pull + mirror. · 默认演练。 |
+| `/syn-dsh update` | 更新 | Read-only plan (fetch, incoming commits, mirrors, missing plugins, secret files); `update now` = `git pull --ff-only` + `apply.sh --yes` (Windows `apply.cmd --yes`), then restart DSH. `main` only, clean worktree, no divergence; no retry; never push. · 只读计划；`now` 拉取 + 应用，完成后重启。 |
 | `/syn-dsh push` | 推送 | Dry-run; `push now` performs snapshot → gates → commit → push. · 默认演练。 |
 | `/syn-dsh secrets` | 密钥 | `scan` or `fingerprint`; write actions are refused here. · 只读动作。 |
 
@@ -158,7 +161,7 @@ Add `config` to the plugin row in the profile's `cordis.patch.yml`:
 ## Development · 开发
 
 ```bash
-node --test "test/*.test.mjs"    # 103 tests: parsing, redaction, scanning, doctor sections, plugin-contract set checks,
+node --test "test/*.test.mjs"    # 119 tests: parsing, redaction, scanning, doctor sections, plugin-contract set checks,
                                  # real git repositories, plugin contract, HTTP routes
 node scripts/parity.mjs          # doctor parity with scripts/doctor.sh
 node scripts/verify.mjs          # manifest / projection / module / tools / repository

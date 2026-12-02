@@ -16,6 +16,8 @@ description: "跨电脑同步 DSH 配置（技能 / 跨 agent 技能 / AGENTS.md
 | 看是否同步 | 问「dsh 同步了吗」/ 调 `dsh_sync_status` | `/syn-dsh status` | `doctor.sh`（只读版） |
 | 完整体检 | 调 `dsh_sync_doctor` | `/syn-dsh doctor` | `doctor.sh` |
 | 拉取 | 调 `dsh_sync_pull`（默认 dry-run） | `/syn-dsh pull now` | `update.sh` |
+| 更新计划（只读） | 问「更新会拉什么 / 缺什么」 | `/syn-dsh update` | `doctor.sh`（只读） |
+| 更新（拉取 + 应用） | 确认后执行 | `/syn-dsh update now` | `update.sh` + `apply.sh --yes` |
 | 推送 | 调 `dsh_sync_push`（默认 dry-run） | `/syn-dsh push now` | `pack.sh` + `sync.sh` |
 | 密钥 | 调 `dsh_sync_secrets` | `/syn-dsh secrets scan` | `secrets.sh` |
 | 新机引导 / CI | —— 插件管不到 | —— | `apply.sh` / `selftest.sh` |
@@ -146,6 +148,10 @@ cd ~/dsh-config && ./scripts/update.sh --mirror   # 额外删除仓库里没有�
 ```
 
 `update.sh` 会 `git pull --ff-only` → 打印本次变动技能 → rsync 到 `~/.dsh/skills` 与 `~/.agents/skills` → 自检技能数。
+
+`/syn-dsh update` 把日常更新收进命令：先给只读计划（`git fetch` 后的待拉取提交、镜像差异、缺的契约插件、`secrets.env` / `cordis.patch.yml` 是否就位），确认后 `/syn-dsh update now` 依次执行 `git pull --ff-only` → 仓库的 `scripts/apply.sh --yes`（Windows 用 `scripts\win\apply.cmd --yes`）→ 提示重启 DSH。
+
+守卫：只在 `main` 分支、工作区干净、本机没有领先提交（无分叉）时执行；任何一步失败就停在原地，不重试；**绝不 push**。面板里只有只读的「更新计划」，真正执行必须敲带 `now` 的命令。
 
 ## 本机改动推回
 
