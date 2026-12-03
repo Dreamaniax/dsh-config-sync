@@ -161,7 +161,7 @@ Add `config` to the plugin row in the profile's `cordis.patch.yml`:
 ## Development · 开发
 
 ```bash
-node --test "test/*.test.mjs"    # 119 tests: parsing, redaction, scanning, doctor sections, plugin-contract set checks,
+node --test "test/*.test.mjs"    # 121 tests: parsing, redaction, scanning, doctor sections, plugin-contract set checks, profile-local status,
                                  # real git repositories, plugin contract, HTTP routes
 node scripts/parity.mjs          # doctor parity with scripts/doctor.sh
 node scripts/verify.mjs          # manifest / projection / module / tools / repository

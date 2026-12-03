@@ -43,6 +43,14 @@ test('parsePorcelain counts paths, not NUL tokens', () => {
   assert.deepEqual(parsed.dirtyFiles, [' M src/a.js', '?? new.md', 'R  old.md'])
 })
 
+test('parsePorcelain keeps profile settings files out of dirty', () => {
+  const parsed = parsePorcelain(' M profiles/desktop/package.json\0 M README.md\0')
+  assert.equal(parsed.dirty, 1)
+  assert.equal(parsed.profileLocal, 1)
+  assert.deepEqual(parsed.dirtyFiles, [' M README.md'])
+})
+
+
 test('parsePorcelain keeps the file list bounded', () => {
   const porcelain = Array.from({ length: 40 }, (_, index) => `?? f${index}.md\0`).join('')
   const parsed = parsePorcelain(porcelain)
@@ -90,3 +98,18 @@ test('readRepoStatus counts modified and untracked files', async () => {
   assert.ok(status.dirtyFiles.some((entry) => entry.includes('README.md')))
   assert.ok(status.dirtyFiles.some((entry) => entry.includes('extra.md')))
 })
+
+test('readRepoStatus treats profile settings files as local-only', async () => {
+  const repo = makeRepo('profile-local')
+  mkdirSync(join(repo, 'profiles/desktop'), { recursive: true })
+  writeFileSync(join(repo, 'profiles/desktop/package.json'), '{}\n')
+  writeFileSync(join(repo, 'README.md'), '# fixture changed\n')
+  const status = await readRepoStatus({ repoPath: repo })
+  assert.equal(status.ok, true)
+  assert.equal(status.dirty, 1)
+  assert.equal(status.profileLocal, 1)
+  assert.ok(status.dirtyFiles.some((entry) => entry.includes('README.md')))
+  assert.ok(!status.dirtyFiles.some((entry) => entry.includes('profiles/desktop')))
+  assert.ok(status.notes.some((note) => note.includes('profile settings file')))
+})
+

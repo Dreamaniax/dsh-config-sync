@@ -9,6 +9,9 @@
   contract plugins are errors, extra local plugins and bundle drift are
   warnings, and version differences are informational. `cordis.patch.yml`
   differences drop to info because the five profile settings files stay local.
+- `status` no longer counts the five local profile settings files as dirty; the
+  panel badge stays green when the only local changes are profile settings, and
+  `profileLocal` is reported separately.
 - `scripts/doctor.sh` expands `__DSH_HOME__` before comparing the cordis file,
   matching the plugin (parity previously drifted by those two lines on a real
   machine).
