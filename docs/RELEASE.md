@@ -108,7 +108,8 @@ icon: https://raw.githubusercontent.com/Dreamaniax/dsh-config-sync/main/assets/i
 
 | 工作流 | 位置 | 触发 | 做什么 |
 | --- | --- | --- | --- |
-| `CI` | 同一公开仓库 `.github/workflows/ci.yml` | push main / PR / 手动 | 3 系统 × Node 20/22 矩阵：单测、`publish-check`、打包冒烟 |
+| `CI` | 同一公开仓库 `.github/workflows/ci.yml` | push main / PR | 仅 Linux（ubuntu-latest）× Node 20/22：单测、`publish-check`、打包冒烟（省额度） |
+| `CI`（手动） | 同上 | workflow_dispatch | 3 系统 × Node 20/22 全矩阵，手动触发才跑 |
 | `Publish` | 同一公开仓库 `.github/workflows/publish.yml` | 推 `v*` tag / 手动（默认 dry-run） | 校验 tag 与版本一致 → 单测 → 门禁 `--deep` → 打包冒烟 → `npm publish --provenance` → 建 Release 并附 tarball |
 
 发布一个新版本：
